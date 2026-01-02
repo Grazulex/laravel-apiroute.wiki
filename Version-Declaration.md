@@ -1,10 +1,102 @@
 # Version Declaration
 
-Learn how to declare and configure API versions using the fluent API.
+Learn how to declare and configure API versions.
 
 ---
 
-## Basic Declaration
+## Configuration-Based Declaration (Recommended)
+
+**New in v2.0**: Define versions in `config/apiroute.php`. This approach ensures versions are properly registered on every application boot, solving the issue where versions were lost between tests.
+
+### 1. Create Route Files
+
+Create a dedicated file for each API version:
+
+```
+routes/
+├── api/
+│   ├── v1.php
+│   ├── v2.php
+│   └── v3.php
+```
+
+```php
+// routes/api/v1.php
+<?php
+
+use App\Http\Controllers\Api\V1\UserController;
+use Illuminate\Support\Facades\Route;
+
+Route::apiResource('users', UserController::class);
+Route::get('users/{user}/posts', [UserController::class, 'posts']);
+```
+
+### 2. Configure Versions
+
+Add the `versions` section to `config/apiroute.php`:
+
+```php
+'versions' => [
+    'v1' => [
+        'routes' => base_path('routes/api/v1.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'active',
+    ],
+    'v2' => [
+        'routes' => base_path('routes/api/v2.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'beta',
+    ],
+],
+```
+
+### Configuration Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `routes` | `string` | required | Path to route file |
+| `middleware` | `array` | `[]` | Additional middleware |
+| `status` | `string` | `active` | `active`, `beta`, `deprecated`, `sunset` |
+| `deprecated_at` | `string\|null` | `null` | Deprecation date (Y-m-d format) |
+| `sunset_at` | `string\|null` | `null` | Sunset date (Y-m-d format) |
+| `successor` | `string\|null` | `null` | Successor version name |
+| `documentation` | `string\|null` | `null` | Documentation URL |
+| `rate_limit` | `int\|null` | `null` | Requests per minute |
+
+### Complete Configuration Example
+
+```php
+'versions' => [
+    'v1' => [
+        'routes' => base_path('routes/api/v1.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'deprecated',
+        'deprecated_at' => '2025-06-01',
+        'sunset_at' => '2025-12-01',
+        'successor' => 'v2',
+        'documentation' => 'https://docs.myapp.com/api/v1',
+        'rate_limit' => 100,
+    ],
+    'v2' => [
+        'routes' => base_path('routes/api/v2.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'active',
+        'documentation' => 'https://docs.myapp.com/api/v2',
+        'rate_limit' => 1000,
+    ],
+    'v3' => [
+        'routes' => base_path('routes/api/v3.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'beta',
+    ],
+],
+```
+
+---
+
+## Legacy: Fluent API Declaration
+
+> **Note**: This approach is still supported but **not recommended** for new projects. Versions registered this way may not persist between tests. See [Migration Guide](Migration-v1-to-v2) for upgrading.
 
 Define versions in `routes/api.php`:
 

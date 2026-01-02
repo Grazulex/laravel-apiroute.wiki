@@ -6,22 +6,41 @@ Get your first API version up and running in 5 minutes.
 
 ## Basic Setup
 
-### 1. Define Your First Version
+### 1. Create Your Route File
 
-Open `routes/api.php` and define your API versions:
+Create a route file for your API version:
+
+```bash
+mkdir -p routes/api
+touch routes/api/v1.php
+```
+
+Add your routes to `routes/api/v1.php`:
 
 ```php
-use Grazulex\ApiRoute\Facades\ApiRoute;
+<?php
+
 use Illuminate\Support\Facades\Route;
 
-ApiRoute::version('v1', function () {
-    Route::get('users', function () {
-        return response()->json(['message' => 'API v1']);
-    });
+Route::get('users', function () {
+    return response()->json(['message' => 'API v1']);
 });
 ```
 
-### 2. Test Your API
+### 2. Configure the Version
+
+Add the version to `config/apiroute.php`:
+
+```php
+'versions' => [
+    'v1' => [
+        'routes' => base_path('routes/api/v1.php'),
+        'status' => 'active',
+    ],
+],
+```
+
+### 3. Test Your API
 
 Make a request to your versioned endpoint:
 
@@ -49,27 +68,25 @@ X-API-Version-Status: active
 
 ## Multiple Versions
 
-Define multiple API versions with different statuses:
+Define multiple API versions with different statuses in `config/apiroute.php`:
 
 ```php
-use Grazulex\ApiRoute\Facades\ApiRoute;
-
-// Version 1 - Deprecated
-ApiRoute::version('v1', function () {
-    Route::apiResource('users', App\Http\Controllers\Api\V1\UserController::class);
-})
-->deprecated('2025-06-01')
-->sunset('2025-12-01');
-
-// Version 2 - Current stable
-ApiRoute::version('v2', function () {
-    Route::apiResource('users', App\Http\Controllers\Api\V2\UserController::class);
-})->current();
-
-// Version 3 - Beta
-ApiRoute::version('v3', function () {
-    Route::apiResource('users', App\Http\Controllers\Api\V3\UserController::class);
-})->beta();
+'versions' => [
+    'v1' => [
+        'routes' => base_path('routes/api/v1.php'),
+        'status' => 'deprecated',
+        'deprecated_at' => '2025-06-01',
+        'sunset_at' => '2025-12-01',
+    ],
+    'v2' => [
+        'routes' => base_path('routes/api/v2.php'),
+        'status' => 'active',
+    ],
+    'v3' => [
+        'routes' => base_path('routes/api/v3.php'),
+        'status' => 'beta',
+    ],
+],
 ```
 
 ---

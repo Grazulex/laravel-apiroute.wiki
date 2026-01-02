@@ -12,6 +12,49 @@ php artisan vendor:publish --tag="apiroute-config"
 
 ---
 
+## API Versions (v2.0+)
+
+Define your API versions directly in configuration. This is the **recommended approach** as it ensures versions are properly registered on every application boot, including between tests.
+
+```php
+'versions' => [
+    'v1' => [
+        'routes' => base_path('routes/api/v1.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'deprecated',
+        'deprecated_at' => '2025-06-01',
+        'sunset_at' => '2025-12-01',
+        'successor' => 'v2',
+        'documentation' => 'https://docs.myapp.com/api/v1',
+        'rate_limit' => 100,
+    ],
+    'v2' => [
+        'routes' => base_path('routes/api/v2.php'),
+        'middleware' => ['auth:sanctum'],
+        'status' => 'active',
+        'documentation' => 'https://docs.myapp.com/api/v2',
+        'rate_limit' => 1000,
+    ],
+],
+```
+
+### Version Options
+
+| Option | Type | Default | Description |
+|--------|------|---------|-------------|
+| `routes` | `string` | required | Path to route file |
+| `middleware` | `array` | `[]` | Additional middleware |
+| `status` | `string` | `active` | `active`, `beta`, `deprecated`, `sunset` |
+| `deprecated_at` | `string\|null` | `null` | Deprecation date (Y-m-d) |
+| `sunset_at` | `string\|null` | `null` | Sunset date (Y-m-d) |
+| `successor` | `string\|null` | `null` | Successor version name |
+| `documentation` | `string\|null` | `null` | Documentation URL |
+| `rate_limit` | `int\|null` | `null` | Requests per minute |
+
+See [Version Declaration](Version-Declaration) for detailed examples.
+
+---
+
 ## Detection Strategy
 
 How the API version should be detected from incoming requests.

@@ -20,6 +20,9 @@
 - [Exceptions](Exceptions)
 - [Advanced Usage](Advanced-Usage)
 
+## Migration
+- [v1.x to v2.0](Migration-v1-to-v2)
+
 ## Resources
 - [Examples](Examples)
 - [GitHub](https://github.com/Grazulex/laravel-apiroute)
