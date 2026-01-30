@@ -67,6 +67,42 @@ Host: example.com
 ],
 ```
 
+### Subdomain-Based Routing
+
+For applications using subdomains (e.g., `api.example.com`), you can configure domain-based routing:
+
+```php
+// config/apiroute.php
+'strategy' => 'uri',
+
+'strategies' => [
+    'uri' => [
+        'prefix' => '',                    // No prefix needed
+        'pattern' => 'v{version}',
+        'domain' => 'api.example.com',     // Your API subdomain
+    ],
+],
+```
+
+**Usage:**
+
+```http
+GET /v1/users HTTP/1.1
+Host: api.example.com
+```
+
+```http
+GET /v2/users HTTP/1.1
+Host: api.example.com
+```
+
+This is useful when:
+- You want clean URLs without `/api` prefix
+- Your API is served from a dedicated subdomain
+- You have multiple subdomains (api, panel, admin, etc.)
+
+See [Configuration](Configuration#subdomain-based-routing) for more details.
+
 ---
 
 ## Header Strategy

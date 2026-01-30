@@ -83,8 +83,9 @@ Customize each detection strategy:
 ```php
 'strategies' => [
     'uri' => [
-        'prefix' => 'api',           // URL prefix
+        'prefix' => 'api',           // URL prefix (use '' for no prefix)
         'pattern' => 'v{version}',   // Version pattern (v1, v2, etc.)
+        'domain' => null,            // Subdomain (e.g., 'api.example.com')
     ],
 ],
 ```
@@ -92,6 +93,7 @@ Customize each detection strategy:
 **Examples:**
 - Default: `/api/v1/users`
 - Custom prefix `'prefix' => 'service'`: `/service/v1/users`
+- Subdomain routing: see [Subdomain-Based Routing](#subdomain-based-routing) below
 
 ### Header Strategy
 
@@ -139,6 +141,65 @@ GET /api/users?api_version=2
 ```http
 GET /api/users
 Accept: application/vnd.api.v2+json
+```
+
+---
+
+## Subdomain-Based Routing
+
+For applications that use subdomains for API separation (e.g., `api.example.com` instead of `example.com/api`), you can configure domain-based routing.
+
+### Configuration
+
+```php
+'strategies' => [
+    'uri' => [
+        'prefix' => '',                    // No URL prefix needed
+        'pattern' => 'v{version}',
+        'domain' => 'api.example.com',     // Your API subdomain
+    ],
+],
+```
+
+### Result
+
+| Configuration | URL Pattern |
+|---------------|-------------|
+| `prefix: 'api'`, `domain: null` | `example.com/api/v1/users` |
+| `prefix: ''`, `domain: 'api.example.com'` | `api.example.com/v1/users` |
+| `prefix: 'v1-api'`, `domain: 'api.example.com'` | `api.example.com/v1-api/v1/users` |
+
+### Dynamic Subdomains
+
+You can use environment variables for different environments:
+
+```php
+'strategies' => [
+    'uri' => [
+        'prefix' => '',
+        'domain' => env('API_DOMAIN', 'api.example.com'),
+    ],
+],
+```
+
+```env
+# .env.development
+API_DOMAIN=dev-api.example.com
+
+# .env.production
+API_DOMAIN=api.example.com
+```
+
+### Laravel Route Configuration
+
+When using subdomain routing, ensure your Laravel application is configured to handle the subdomain. In `bootstrap/app.php`:
+
+```php
+->withRouting(
+    commands: __DIR__.'/../routes/console.php',
+    health: '/up',
+    // Routes are registered by laravel-apiroute package
+)
 ```
 
 ---
