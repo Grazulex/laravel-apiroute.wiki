@@ -103,6 +103,36 @@ This is useful when:
 
 See [Configuration](Configuration#subdomain-based-routing) for more details.
 
+### Multi-Domain Routing
+
+For resilience or redundancy, you can configure multiple domains that all serve the same API:
+
+```php
+// config/apiroute.php
+'strategies' => [
+    'uri' => [
+        'prefix' => '',
+        'pattern' => 'v{version}',
+        'domain' => ['api.main.com', 'api.backup.com', 'api.proxy.com'],
+    ],
+],
+```
+
+All domains resolve to the same routes:
+
+```http
+GET /v1/users HTTP/1.1
+Host: api.main.com
+
+GET /v1/users HTTP/1.1
+Host: api.backup.com
+
+GET /v1/users HTTP/1.1
+Host: api.proxy.com
+```
+
+See [Configuration](Configuration#multi-domain-routing) for environment variable configuration.
+
 ---
 
 ## Header Strategy

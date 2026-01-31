@@ -204,6 +204,61 @@ When using subdomain routing, ensure your Laravel application is configured to h
 
 ---
 
+## Multi-Domain Routing
+
+For resilience or redundancy scenarios where the same API needs to be accessible from multiple domains (e.g., for country-level blocking workarounds), you can configure multiple domains.
+
+### Configuration
+
+```php
+'strategies' => [
+    'uri' => [
+        'prefix' => '',
+        'pattern' => 'v{version}',
+        'domain' => ['api.main.com', 'api.backup.com', 'api.proxy.com'],
+    ],
+],
+```
+
+### Result
+
+All domains will serve the same versioned routes:
+
+```
+https://api.main.com/v1/users
+https://api.backup.com/v1/users
+https://api.proxy.com/v1/users
+```
+
+### Environment Variable Configuration
+
+Use a comma-separated list for flexible deployment:
+
+```php
+'strategies' => [
+    'uri' => [
+        'prefix' => '',
+        'domain' => array_filter(
+            array_map('trim', explode(',', env('API_DOMAINS', '')))
+        ),
+    ],
+],
+```
+
+```env
+# .env
+API_DOMAINS=api.main.com,api.backup.com,api.proxy.com
+```
+
+### Use Cases
+
+- **Resilience**: Multiple domains for failover
+- **Country-level blocking**: Alternative domains when some are blocked
+- **CDN/Proxy**: Different entry points to the same API
+- **Testing**: Staging domains alongside production
+
+---
+
 ## Default Version
 
 Version to use when none is specified in the request.
