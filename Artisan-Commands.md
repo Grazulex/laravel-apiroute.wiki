@@ -40,6 +40,21 @@ php artisan api:status
 Warning: v1 will be sunset in 180 days (2025-12-01)
 ```
 
+### Deprecated Endpoints Table
+
+When at least one route carries endpoint-level deprecation (see [Endpoint Deprecation](Endpoint-Deprecation)), a second table is printed below the versions table:
+
+```
+Deprecated endpoints
+┌────────┬───────────────┬─────────┬────────────┬─────────────────────┬─────────────────────────────────┐
+│ Method │ URI           │ Version │ Since      │ Sunset              │ Successor                        │
+├────────┼───────────────┼─────────┼────────────┼─────────────────────┼─────────────────────────────────┤
+│ GET    │ api/v1/things │ v1      │ 2026-01-01 │ 2020-01-01 (SUNSET) │ http://localhost/api/v2/things   │
+└────────┴───────────────┴─────────┴────────────┴─────────────────────┴─────────────────────────────────┘
+```
+
+`Since` and `Sunset` fall back to `-` when unset; `Sunset` gets a ` (SUNSET)` suffix once the endpoint has actually reached its sunset date. `Successor` shows the resolved URL, or `-` when there is none (or it could not be resolved).
+
 ### Options
 
 | Option | Description |
@@ -59,6 +74,37 @@ php artisan api:status --json
 
 # Include routes
 php artisan api:status --routes
+```
+
+### JSON Shape
+
+With `--json`, the output keeps its historical shape — an object keyed by version name — when there are **no** deprecated endpoints:
+
+```json
+{
+    "v1": { "version": "v1", "status": "active", "deprecated": "-", "sunset": "-", "usage": "78.4%" }
+}
+```
+
+As soon as at least one deprecated endpoint exists, the payload becomes `{"versions": {...}, "deprecated_endpoints": [...]}` instead:
+
+```json
+{
+    "versions": {
+        "v1": { "version": "v1", "status": "deprecated", "deprecated": "2025-06-01", "sunset": "2025-12-01", "usage": "19.5%" }
+    },
+    "deprecated_endpoints": [
+        {
+            "method": "GET",
+            "uri": "api/v1/things",
+            "version": "v1",
+            "since": "2026-01-01",
+            "sunset": "2020-01-01",
+            "successor": "http://localhost/api/v2/things",
+            "is_sunset": true
+        }
+    ]
+}
 ```
 
 ### Version Details Output
@@ -346,6 +392,7 @@ php artisan api:stats --json > api-stats.json
 
 ## Next Steps
 
+- [Endpoint Deprecation](Endpoint-Deprecation) - Deprecated endpoints listed by `api:status`
 - [Usage Tracking](Usage-Tracking) - Set up tracking for stats
 - [Version Lifecycle](Version-Lifecycle) - Manage version transitions
 - [Configuration](Configuration) - Configure commands behavior

@@ -17,6 +17,8 @@ Laravel ApiRoute is a powerful package that provides **complete API versioning l
 - **Multi-strategy versioning** - URI path, Header, Query parameter, or Accept header
 - **Automatic deprecation headers** - RFC 8594 (Deprecation) and RFC 7231 (Sunset) compliant
 - **Version lifecycle management** - Active, Beta, Deprecated, Sunset states
+- **Endpoint-level deprecation** - Deprecate a single controller, action, or route with an attribute or a route macro
+- **JSON:API error documents** - Version and endpoint errors negotiated as JSON:API when the client asks for it
 - **Intelligent fallback** - Route fallback to previous versions when needed
 - **Artisan commands** - Scaffold, monitor, and manage API versions
 - **Usage tracking** - Optional analytics per API version
@@ -32,6 +34,8 @@ Laravel ApiRoute is a powerful package that provides **complete API versioning l
 | [Getting Started](Getting-Started) | [Detection Strategies](Detection-Strategies) | [Events](Events) |
 | [Configuration](Configuration) | [HTTP Headers](HTTP-Headers) | [Exceptions](Exceptions) |
 | | [Version Lifecycle](Version-Lifecycle) | [Advanced Usage](Advanced-Usage) |
+| | [Endpoint Deprecation](Endpoint-Deprecation) | |
+| | [JSON:API](JSON-API) | |
 | | [Middleware](Middleware) | |
 | | [Artisan Commands](Artisan-Commands) | |
 
@@ -89,7 +93,7 @@ ApiRoute::version('v3', function () {
 ## Requirements
 
 - **PHP:** 8.3+
-- **Laravel:** 12.x
+- **Laravel:** 12.x | 13.x
 
 ---
 

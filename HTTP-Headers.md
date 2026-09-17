@@ -33,6 +33,7 @@ Enable or disable individual headers:
         'deprecation' => true,       // Deprecation (RFC 8594)
         'sunset' => true,            // Sunset (RFC 7231)
         'successor_link' => true,    // Link rel="successor-version"
+        'endpoint_status' => true,   // X-API-Endpoint-Status (deprecated|sunset)
     ],
 ],
 ```
@@ -145,6 +146,41 @@ ApiRoute::version('v1', function () {
     // ...
 })->setSuccessor('v2'); // Adds Link header
 ```
+
+---
+
+## Endpoint-Level Headers
+
+Beyond version-level headers, a single controller class, action, or closure route can be marked deprecated on its own with the `#[Deprecated]` attribute or the `->deprecated(...)` route macro. See [Endpoint Deprecation](Endpoint-Deprecation) for the full reference.
+
+```http
+HTTP/1.1 200 OK
+X-API-Version: v1
+X-API-Version-Status: active
+X-API-Endpoint-Status: deprecated
+Deprecation: Sun, 01 Mar 2026 00:00:00 GMT
+Sunset: Thu, 01 Jan 2099 00:00:00 GMT
+Link: <https://api.example.com/v2/items>; rel="successor-version"
+```
+
+| Header | When | Notes |
+| --- | --- | --- |
+| `Deprecation` | endpoint `since` is set | Same RFC 7231 HTTP-date format as the version-level header; replaces the version's value when both apply |
+| `Sunset` | endpoint `sunset` is set | RFC 8594 header, RFC 7231 HTTP-date; replaces the version's value when both apply |
+| `Link` | endpoint `successor` and/or `docs` are set | `rel="successor-version"` and `rel="deprecation"`, merged into the same header when both are present |
+| `X-API-Endpoint-Status` | endpoint is deprecated or sunset | `deprecated` or `sunset`, gated by `headers.include.endpoint_status` |
+
+**`X-API-Version` and `X-API-Version-Status` are unaffected** — they always describe the version, even when the endpoint itself is deprecated or sunset inside an otherwise active version.
+
+### Link header merging
+
+When an endpoint sets both a successor and `docs`, the `Link` header combines both relations in a single comma-separated value:
+
+```http
+Link: <http://localhost/api/v2/legacy>; rel="successor-version", <https://docs.example.com/legacy>; rel="deprecation"
+```
+
+If the endpoint doesn't resolve its own successor, the version-level `Link` (if any) is kept instead of being dropped; the endpoint's `docs` relation, if present, is still appended.
 
 ---
 
@@ -306,5 +342,7 @@ class CustomApiVersionMiddleware extends ResolveApiVersion
 ## Next Steps
 
 - [Version Lifecycle](Version-Lifecycle) - Managing deprecation and sunset
+- [Endpoint Deprecation](Endpoint-Deprecation) - Deprecating a single endpoint
+- [JSON:API](JSON-API) - Error documents for version and endpoint errors
 - [Middleware](Middleware) - How headers are added
 - [Configuration](Configuration) - All configuration options

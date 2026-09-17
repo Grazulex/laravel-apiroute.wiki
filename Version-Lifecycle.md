@@ -2,6 +2,8 @@
 
 Learn how to manage the complete lifecycle of your API versions from active to sunset.
 
+> This page covers **version-level** lifecycle. A single controller, action, or route can also be deprecated independently of its version — see [Endpoint Deprecation](Endpoint-Deprecation).
+
 ---
 
 ## Lifecycle States
@@ -366,6 +368,8 @@ ApiRoute::version('v2', fn() => ...)
 
 ## Next Steps
 
+- [Endpoint Deprecation](Endpoint-Deprecation) - Deprecate a single controller, action, or route
+- [JSON:API](JSON-API) - Error documents for sunset versions and endpoints
 - [Events](Events) - Hook into lifecycle events
 - [Artisan Commands](Artisan-Commands) - CLI tools for lifecycle management
 - [Usage Tracking](Usage-Tracking) - Monitor version usage

@@ -11,7 +11,7 @@ Before installing, make sure your environment meets the following requirements:
 | Requirement | Version |
 |-------------|---------|
 | PHP | 8.3+ |
-| Laravel | 12.x |
+| Laravel | 12.x \| 13.x |
 
 ---
 

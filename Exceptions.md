@@ -13,7 +13,10 @@ Laravel ApiRoute throws specific exceptions for API version errors:
 | `VersionNotFoundException` | Requested version doesn't exist |
 | `VersionSunsetException` | Version has reached end-of-life |
 | `InvalidVersionException` | Version format is invalid |
+| `EndpointSunsetException` | A single deprecated endpoint has reached its sunset date |
 | `ApiRouteException` | Base exception class |
+
+All four concrete exceptions render a [JSON:API error document](JSON-API) instead of their plain JSON body when the request negotiates JSON:API (`Accept` contains, or `Content-Type` starts with, `application/vnd.api+json`).
 
 ---
 
@@ -45,11 +48,20 @@ class VersionNotFoundException extends ApiRouteException
 
     public function render(Request $request): JsonResponse
     {
+        $available = ApiRoute::versions()->map(fn ($v) => $v->name())->values()->toArray();
+
+        if (JsonApi::wanted($request)) {
+            return JsonApiErrorDocument::make(404, 'version_not_found', 'API version not found', $this->getMessage(), [], [
+                'requested_version' => $this->requestedVersion,
+                'available_versions' => $available,
+            ]);
+        }
+
         return response()->json([
             'error' => 'version_not_found',
             'message' => $this->getMessage(),
             'requested_version' => $this->requestedVersion,
-            'available_versions' => ApiRoute::versions()->pluck('name'),
+            'available_versions' => $available,
         ], 404);
     }
 }
@@ -67,6 +79,27 @@ class VersionNotFoundException extends ApiRouteException
 ```
 
 **HTTP Status:** `404 Not Found`
+
+### JSON:API Response
+
+When the request negotiates JSON:API (see [JSON:API](JSON-API)):
+
+```json
+{
+    "errors": [
+        {
+            "status": "404",
+            "code": "version_not_found",
+            "title": "API version not found",
+            "detail": "API version 'v99' not found.",
+            "meta": {
+                "requested_version": "v99",
+                "available_versions": ["v1", "v2", "v3"]
+            }
+        }
+    ]
+}
+```
 
 ---
 
@@ -111,6 +144,17 @@ class VersionSunsetException extends ApiRouteException
         $config = config('apiroute');
         $migrationGuides = $config['documentation']['migration_guides'] ?? [];
 
+        if (JsonApi::wanted($request)) {
+            return JsonApiErrorDocument::make((int) ($config['sunset']['status_code'] ?? 410), 'version_sunset', 'API version sunset', "API version {$this->version->name()} is no longer available.", [
+                'successor' => $this->version->successor(),
+                'about' => $migrationGuides[$this->version->name()] ?? null,
+            ], [
+                'sunset_date' => $this->version->sunsetDate()?->toIso8601String(),
+                'successor' => $this->version->successor(),
+                'migration_guide' => $migrationGuides[$this->version->name()] ?? null,
+            ]);
+        }
+
         return response()->json([
             'error' => 'api_version_sunset',
             'message' => "API version {$this->version->name()} is no longer available.",
@@ -136,6 +180,32 @@ class VersionSunsetException extends ApiRouteException
 
 **HTTP Status:** `410 Gone` (configurable)
 
+### JSON:API Response
+
+```json
+{
+    "errors": [
+        {
+            "status": "410",
+            "code": "version_sunset",
+            "title": "API version sunset",
+            "detail": "API version v1 is no longer available.",
+            "links": {
+                "successor": "v2",
+                "about": "https://docs.example.com/migration/v1-to-v2"
+            },
+            "meta": {
+                "sunset_date": "2024-12-01T00:00:00+00:00",
+                "successor": "v2",
+                "migration_guide": "https://docs.example.com/migration/v1-to-v2"
+            }
+        }
+    ]
+}
+```
+
+Note: the exception's own error code is `version_sunset` in the JSON:API document (the plain body keeps its historical `api_version_sunset` code for backward compatibility).
+
 ---
 
 ## InvalidVersionException
@@ -154,11 +224,123 @@ X-API-Version: invalid  → InvalidVersionException
 ```json
 {
     "error": "invalid_version",
-    "message": "Invalid API version format: 'invalid'"
+    "message": "Invalid API version 'invalid'."
 }
 ```
 
 **HTTP Status:** `400 Bad Request`
+
+### JSON:API Response
+
+```json
+{
+    "errors": [
+        {
+            "status": "400",
+            "code": "invalid_version",
+            "title": "Invalid API version",
+            "detail": "Invalid API version 'invalid'."
+        }
+    ]
+}
+```
+
+---
+
+## EndpointSunsetException
+
+Thrown when a single deprecated endpoint (see [Endpoint Deprecation](Endpoint-Deprecation)) has reached its `sunset` date and `apiroute.sunset.action` is `reject` (the default).
+
+### When Thrown
+
+```php
+// Endpoint marked #[Deprecated(sunset: '2026-06-01', ...)] or ->deprecated(sunset: '2026-06-01')
+// once the sunset date has passed, with apiroute.sunset.action = 'reject'
+GET /api/v1/things  → EndpointSunsetException
+```
+
+### Exception Class
+
+```php
+<?php
+
+namespace Grazulex\ApiRoute\Exceptions;
+
+class EndpointSunsetException extends ApiRouteException
+{
+    public const DEFAULT_MESSAGE = 'This endpoint is no longer available.';
+
+    public function __construct(
+        public readonly EndpointLifecycle $lifecycle,
+        public readonly ?string $successorUrl,
+    ) {
+        parent::__construct($lifecycle->reason ?? self::DEFAULT_MESSAGE);
+    }
+
+    public function render(Request $request): JsonResponse
+    {
+        if (JsonApi::wanted($request)) {
+            return JsonApiErrorDocument::make($this->statusCode(), 'endpoint_sunset', 'Endpoint sunset', $this->getMessage(), [
+                'about' => $this->lifecycle->docs,
+                'successor' => $this->successorUrl,
+            ], [
+                'sunset_at' => $this->lifecycle->sunsetAt?->toIso8601String(),
+            ]);
+        }
+
+        return response()->json([
+            'error' => 'endpoint_sunset',
+            'message' => $this->getMessage(),
+            'sunset_at' => $this->lifecycle->sunsetAt?->toIso8601String(),
+            'successor' => $this->successorUrl,
+            'docs' => $this->lifecycle->docs,
+        ], $this->statusCode());
+    }
+
+    protected function statusCode(): int
+    {
+        return (int) config('apiroute.sunset.status_code', 410);
+    }
+}
+```
+
+### Response
+
+```json
+{
+    "error": "endpoint_sunset",
+    "message": "Use things v2",
+    "sunset_at": "2020-01-01T00:00:00+00:00",
+    "successor": "http://localhost/api/v2/things",
+    "docs": "https://docs.example.com/legacy"
+}
+```
+
+`message` uses the `reason` field from the attribute/macro, or `"This endpoint is no longer available."` when none is set.
+
+**HTTP Status:** `410 Gone` (configurable via `apiroute.sunset.status_code`)
+
+### JSON:API Response
+
+```json
+{
+    "errors": [
+        {
+            "status": "410",
+            "code": "endpoint_sunset",
+            "title": "Endpoint sunset",
+            "detail": "Use things v2",
+            "links": {
+                "about": "https://docs.example.com/legacy",
+                "successor": "http://localhost/api/v2/things"
+            },
+            "meta": {
+                "sunset_at": "2020-01-01T00:00:00+00:00"
+            }
+        }
+    ]
+}
+```
 
 ---
 
@@ -420,6 +602,8 @@ if (ApiRoute::isSunset($requestedVersion)) {
 
 ## Next Steps
 
+- [JSON:API](JSON-API) - Full JSON:API error document reference
+- [Endpoint Deprecation](Endpoint-Deprecation) - `EndpointSunsetException` in context
 - [Events](Events) - React to version events
 - [Middleware](Middleware) - Where exceptions are thrown
 - [Configuration](Configuration) - Configure error behavior

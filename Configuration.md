@@ -327,9 +327,12 @@ Automatically add version-related headers to responses.
         'deprecation' => true,       // Deprecation (RFC 8594)
         'sunset' => true,            // Sunset (RFC 7231)
         'successor_link' => true,    // Link rel="successor-version"
+        'endpoint_status' => true,   // X-API-Endpoint-Status (deprecated|sunset)
     ],
 ],
 ```
+
+`endpoint_status` gates the `X-API-Endpoint-Status` header (`deprecated` or `sunset`), emitted for endpoints marked with the `#[Deprecated]` attribute or the `->deprecated(...)` route macro. See [Endpoint Deprecation](Endpoint-Deprecation).
 
 See [HTTP Headers](HTTP-Headers) for detailed information about each header.
 
@@ -467,6 +470,7 @@ return [
             'deprecation' => true,
             'sunset' => true,
             'successor_link' => true,
+            'endpoint_status' => true,
         ],
     ],
 
@@ -497,4 +501,5 @@ return [
 
 - [Detection Strategies](Detection-Strategies) - Deep dive into versioning strategies
 - [HTTP Headers](HTTP-Headers) - RFC-compliant response headers
+- [Endpoint Deprecation](Endpoint-Deprecation) - Deprecating a single endpoint
 - [Usage Tracking](Usage-Tracking) - Monitor API usage

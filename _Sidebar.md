@@ -11,6 +11,8 @@
 - [Detection Strategies](Detection-Strategies)
 - [HTTP Headers](HTTP-Headers)
 - [Version Lifecycle](Version-Lifecycle)
+- [Endpoint Deprecation](Endpoint-Deprecation)
+- [JSON:API](JSON-API)
 - [Middleware](Middleware)
 - [Artisan Commands](Artisan-Commands)
 

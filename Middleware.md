@@ -6,7 +6,7 @@ Learn about the middleware that powers Laravel ApiRoute.
 
 ## Overview
 
-Laravel ApiRoute provides three middleware classes:
+Laravel ApiRoute provides several middleware classes:
 
 | Middleware | Purpose |
 |------------|---------|
@@ -14,6 +14,7 @@ Laravel ApiRoute provides three middleware classes:
 | `EnforceApiVersion` | Force a specific version |
 | `TrackApiUsage` | Track API usage statistics |
 | `RateLimitApiVersion` | Version-specific rate limiting |
+| `EnforceEndpointSunset` (alias `api.endpoint-sunset`) | Enforces the sunset policy for endpoint-level deprecation |
 
 ---
 
@@ -208,6 +209,35 @@ Encourage migration from deprecated versions by applying stricter rate limits.
 
 ---
 
+## EnforceEndpointSunset (`api.endpoint-sunset`)
+
+Enforces the sunset policy for a single deprecated endpoint (see [Endpoint Deprecation](Endpoint-Deprecation)), following the same `apiroute.sunset.action`/`status_code` config as version sunsets.
+
+### What It Does
+
+1. Resolves the endpoint's deprecation lifecycle (`#[Deprecated]` attribute or `->deprecated()` macro) for the matched route.
+2. If the endpoint is sunset (its `sunset` date has passed) and `apiroute.sunset.action` is `reject` (the default), throws `EndpointSunsetException`.
+3. Otherwise passes the request through unchanged — headers are added later by `EndpointHeaders`, not by this middleware.
+
+### Scope
+
+This middleware is **appended automatically, last, to routes registered inside `ApiRoute::version()` groups.** Outside those groups, a deprecated route still gets the headers, but the sunset policy is not enforced unless you add the middleware yourself:
+
+```php
+Route::get('/legacy-endpoint', LegacyController::class)
+    ->deprecated(sunset: '2026-06-01')
+    ->middleware('api.endpoint-sunset');
+```
+
+### Alias
+
+```php
+// Registered by the package as:
+'api.endpoint-sunset' => \Grazulex\ApiRoute\Middleware\EnforceEndpointSunset::class,
+```
+
+---
+
 ## Middleware Configuration
 
 ### Middleware Alias
@@ -340,6 +370,7 @@ Route::middleware([
 
 ## Next Steps
 
+- [Endpoint Deprecation](Endpoint-Deprecation) - `api.endpoint-sunset` in context
 - [Events](Events) - Events dispatched by middleware
 - [Exceptions](Exceptions) - Exception handling
 - [Configuration](Configuration) - Full configuration reference
