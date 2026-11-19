@@ -321,16 +321,26 @@ Automatically add version-related headers to responses.
 ```php
 'headers' => [
     'enabled' => true,
+    'deprecation_format' => env('API_DEPRECATION_HEADER_FORMAT', 'rfc7231'),
     'include' => [
         'version' => true,           // X-API-Version
         'status' => true,            // X-API-Version-Status
-        'deprecation' => true,       // Deprecation (RFC 8594)
-        'sunset' => true,            // Sunset (RFC 7231)
+        'deprecation' => true,       // Deprecation (RFC 9745)
+        'sunset' => true,            // Sunset (RFC 8594, HTTP-date)
         'successor_link' => true,    // Link rel="successor-version"
         'endpoint_status' => true,   // X-API-Endpoint-Status (deprecated|sunset)
     ],
 ],
 ```
+
+`deprecation_format` sets the value format of the `Deprecation` header, for both version-level and endpoint-level deprecation:
+
+| Value | Example | Description |
+|-------|---------|-------------|
+| `rfc7231` (default) | `Deprecation: Sun, 01 Jun 2025 00:00:00 GMT` | HTTP-date, kept for backward compatibility |
+| `rfc9745` | `Deprecation: @1748736000` | Structured Field Date (`@` + Unix timestamp), as required by RFC 9745 |
+
+Unknown values fall back to `rfc7231`. The option can also be set with the `API_DEPRECATION_HEADER_FORMAT` environment variable. The `Sunset` header always uses the HTTP-date format, as required by RFC 8594.
 
 `endpoint_status` gates the `X-API-Endpoint-Status` header (`deprecated` or `sunset`), emitted for endpoints marked with the `#[Deprecated]` attribute or the `->deprecated(...)` route macro. See [Endpoint Deprecation](Endpoint-Deprecation).
 
@@ -348,6 +358,14 @@ Track API version usage for analytics and monitoring.
     'driver' => 'database',      // 'database', 'redis', 'null'
     'table' => 'api_version_stats',
     'aggregate' => 'hourly',     // 'realtime', 'hourly', 'daily'
+    'consumers' => [
+        'enabled' => env('API_VERSION_TRACK_CONSUMERS', false),
+        'table' => 'api_version_consumers',
+        'resolver' => Grazulex\ApiRoute\Tracking\DefaultConsumerResolver::class,
+        'header' => null,            // e.g. 'X-Client-Id'
+        'hash_key' => env('API_VERSION_CONSUMER_HASH_KEY'),
+        'only_deprecated' => false,
+    ],
 ],
 ```
 
@@ -357,6 +375,12 @@ Track API version usage for analytics and monitoring.
 | `driver` | Storage driver (`database`, `redis`, `null`) |
 | `table` | Database table name (for database driver) |
 | `aggregate` | Aggregation level |
+| `consumers.enabled` | Track which consumers call each version (database driver only) |
+| `consumers.table` | Table storing per-consumer stats |
+| `consumers.resolver` | Class implementing `ConsumerResolverInterface` that identifies the consumer |
+| `consumers.header` | Request header identifying anonymous clients (default resolver) |
+| `consumers.hash_key` | HMAC key used to hash identifiers (falls back to `app.key`) |
+| `consumers.only_deprecated` | Only track consumers of deprecated or sunset versions |
 
 See [Usage Tracking](Usage-Tracking) for detailed information.
 
@@ -418,6 +442,8 @@ Quick reference for environment variables:
 | `API_VERSION_STRATEGY` | `uri` | Detection strategy |
 | `API_DEFAULT_VERSION` | `latest` | Default version |
 | `API_VERSION_TRACKING` | `false` | Enable tracking |
+| `API_VERSION_TRACK_CONSUMERS` | `false` | Enable per-consumer tracking |
+| `API_VERSION_CONSUMER_HASH_KEY` | `null` | Key used to hash consumer identifiers (falls back to `APP_KEY`) |
 | `API_VENDOR` | `api` | Vendor name for Accept header |
 | `API_DOCS_URL` | `null` | Documentation base URL |
 

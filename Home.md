@@ -15,7 +15,7 @@ Laravel ApiRoute is a powerful package that provides **complete API versioning l
 ### Key Features
 
 - **Multi-strategy versioning** - URI path, Header, Query parameter, or Accept header
-- **Automatic deprecation headers** - RFC 8594 (Deprecation) and RFC 7231 (Sunset) compliant
+- **Automatic deprecation headers** - RFC 9745 (Deprecation) and RFC 8594 (Sunset) compliant
 - **Version lifecycle management** - Active, Beta, Deprecated, Sunset states
 - **Endpoint-level deprecation** - Deprecate a single controller, action, or route with an attribute or a route macro
 - **JSON:API error documents** - Version and endpoint errors negotiated as JSON:API when the client asks for it
@@ -113,7 +113,8 @@ This package implements the following RFC standards:
 | RFC | Description | Header |
 |-----|-------------|--------|
 | [RFC 8594](https://datatracker.ietf.org/doc/html/rfc8594) | The Sunset HTTP Header Field | `Sunset` |
-| [RFC 7231](https://datatracker.ietf.org/doc/html/rfc7231) | HTTP/1.1 Semantics | `Deprecation` |
+| [RFC 9745](https://datatracker.ietf.org/doc/html/rfc9745) | The Deprecation HTTP Response Header Field | `Deprecation` (`@<unix-timestamp>` with `headers.deprecation_format` set to `rfc9745`) |
+| [RFC 7231](https://datatracker.ietf.org/doc/html/rfc7231) | HTTP/1.1 Semantics | HTTP-date format of `Sunset` and, by default, `Deprecation` |
 | [RFC 8288](https://datatracker.ietf.org/doc/html/rfc8288) | Web Linking | `Link` |
 
 ---

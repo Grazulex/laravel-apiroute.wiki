@@ -27,11 +27,12 @@ Enable or disable individual headers:
 // config/apiroute.php
 'headers' => [
     'enabled' => true,
+    'deprecation_format' => 'rfc7231', // 'rfc7231' (default) or 'rfc9745'
     'include' => [
         'version' => true,           // X-API-Version
         'status' => true,            // X-API-Version-Status
-        'deprecation' => true,       // Deprecation (RFC 8594)
-        'sunset' => true,            // Sunset (RFC 7231)
+        'deprecation' => true,       // Deprecation (RFC 9745)
+        'sunset' => true,            // Sunset (RFC 8594, HTTP-date)
         'successor_link' => true,    // Link rel="successor-version"
         'endpoint_status' => true,   // X-API-Endpoint-Status (deprecated|sunset)
     ],
@@ -85,7 +86,7 @@ This means the request was for `v2`, but the route was served from `v1`.
 
 ## RFC-Compliant Headers
 
-### Deprecation Header (RFC 8594)
+### Deprecation Header (RFC 9745)
 
 The `Deprecation` header indicates when an API version was deprecated.
 
@@ -93,9 +94,24 @@ The `Deprecation` header indicates when an API version was deprecated.
 Deprecation: Sun, 01 Jun 2025 00:00:00 GMT
 ```
 
-**Format:** RFC 7231 HTTP-date format
+**Format:** set by `headers.deprecation_format`:
 
-**Reference:** [RFC 8594 - The Sunset HTTP Header Field](https://datatracker.ietf.org/doc/html/rfc8594)
+| Value | Example | Description |
+|-------|---------|-------------|
+| `rfc7231` (default) | `Deprecation: Sun, 01 Jun 2025 00:00:00 GMT` | RFC 7231 HTTP-date, kept for backward compatibility |
+| `rfc9745` | `Deprecation: @1748736000` | Structured Field Date (`@` + Unix timestamp), the format required by RFC 9745 |
+
+```php
+// config/apiroute.php
+'headers' => [
+    'deprecation_format' => 'rfc9745',
+    // ...
+],
+```
+
+Or with the environment variable `API_DEPRECATION_HEADER_FORMAT=rfc9745`. Unknown values fall back to `rfc7231`. The option applies to both version-level and endpoint-level `Deprecation` headers.
+
+**Reference:** [RFC 9745 - The Deprecation HTTP Response Header Field](https://datatracker.ietf.org/doc/html/rfc9745)
 
 **When added:** Only for versions marked as deprecated
 
@@ -107,7 +123,7 @@ ApiRoute::version('v1', function () {
 
 ---
 
-### Sunset Header (RFC 7231)
+### Sunset Header (RFC 8594)
 
 The `Sunset` header indicates when an API version will be removed.
 
@@ -115,9 +131,9 @@ The `Sunset` header indicates when an API version will be removed.
 Sunset: Mon, 01 Dec 2025 00:00:00 GMT
 ```
 
-**Format:** RFC 7231 HTTP-date format
+**Format:** RFC 7231 HTTP-date format (not affected by `deprecation_format`)
 
-**Reference:** [RFC 7231 - Hypertext Transfer Protocol](https://datatracker.ietf.org/doc/html/rfc7231)
+**Reference:** [RFC 8594 - The Sunset HTTP Header Field](https://datatracker.ietf.org/doc/html/rfc8594)
 
 **When added:** Only for versions with a sunset date
 
@@ -165,7 +181,7 @@ Link: <https://api.example.com/v2/items>; rel="successor-version"
 
 | Header | When | Notes |
 | --- | --- | --- |
-| `Deprecation` | endpoint `since` is set | Same RFC 7231 HTTP-date format as the version-level header; replaces the version's value when both apply |
+| `Deprecation` | endpoint `since` is set | Same format as the version-level header (`headers.deprecation_format`, RFC 7231 HTTP-date by default); replaces the version's value when both apply |
 | `Sunset` | endpoint `sunset` is set | RFC 8594 header, RFC 7231 HTTP-date; replaces the version's value when both apply |
 | `Link` | endpoint `successor` and/or `docs` are set | `rel="successor-version"` and `rel="deprecation"`, merged into the same header when both are present |
 | `X-API-Endpoint-Status` | endpoint is deprecated or sunset | `deprecated` or `sunset`, gated by `headers.include.endpoint_status` |

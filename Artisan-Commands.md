@@ -315,6 +315,7 @@ Warning: 19.5% of traffic still uses deprecated version v1
 |--------|-------------|
 | `--period=30` | Number of days to analyze (default: 30) |
 | `--api-version=v1` | Show stats for specific version |
+| `--consumers` | List the (hashed) consumers of the version given with `--api-version` |
 | `--json` | Output as JSON |
 
 ### Examples
@@ -329,8 +330,30 @@ php artisan api:stats --period=7
 # Specific version
 php artisan api:stats --api-version=v1
 
+# Consumers still calling v1 in the last 14 days
+php artisan api:stats --api-version=v1 --consumers --period=14
+
 # JSON output
 php artisan api:stats --json
+```
+
+### Consumer Output
+
+Requires per-consumer tracking (`tracking.consumers.enabled`) and the `database` driver. See [Usage Tracking](Usage-Tracking#per-consumer-tracking).
+
+```bash
+php artisan api:stats --api-version=v1 --consumers
+```
+
+```
+Consumers of version v1 (Last 30 days): 2
+
+┌──────────────────────────────────────────────────────────────────┬──────────┬─────────┬────────┬───────────────────────────┐
+│ Consumer                                                         │ Requests │ Success │ Errors │ Last seen                 │
+├──────────────────────────────────────────────────────────────────┼──────────┼─────────┼────────┼───────────────────────────┤
+│ 3f2a…(64 hex chars)                                              │ 12,408   │ 12,390  │ 18     │ 2026-11-18T09:30:00+00:00 │
+│ 9c1d…(64 hex chars)                                              │ 87       │ 87      │ 0      │ 2026-11-02T14:05:00+00:00 │
+└──────────────────────────────────────────────────────────────────┴──────────┴─────────┴────────┴───────────────────────────┘
 ```
 
 ### Version-Specific Output

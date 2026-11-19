@@ -85,7 +85,7 @@ When `successor` looks like a dotted route name (no `/`, no `://`, contains a `.
 
 | Header | When | Notes |
 | --- | --- | --- |
-| `Deprecation` | `since` is set | RFC 9745 header, emitted as an RFC 7231 HTTP-date (same format as the version-level headers) |
+| `Deprecation` | `since` is set | RFC 9745 header, same format as the version-level header: RFC 7231 HTTP-date by default, `@<unix-timestamp>` with `headers.deprecation_format` set to `rfc9745` (see [HTTP Headers](HTTP-Headers#deprecation-header-rfc-9745)) |
 | `Sunset` | `sunset` is set | RFC 8594 header, RFC 7231 HTTP-date |
 | `Link` | `successor` and/or `docs` set | `rel="successor-version"` (resolved successor) and `rel="deprecation"` (docs), combined into a single comma-separated header when both are present |
 | `X-API-Endpoint-Status` | endpoint is deprecated or sunset | `deprecated` or `sunset`, gated by `headers.include.endpoint_status` |
