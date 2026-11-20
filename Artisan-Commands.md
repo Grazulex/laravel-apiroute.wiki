@@ -13,6 +13,7 @@ Complete reference for all Artisan commands provided by Laravel ApiRoute.
 | `api:deprecate` | Mark a version as deprecated |
 | `api:sunset` | Mark a version as sunset |
 | `api:stats` | Display usage statistics |
+| `api:diff` | List the routes added, removed or deprecated between two versions |
 
 ---
 
@@ -373,6 +374,112 @@ Statistics for version v1 (Last 7 days)
 │ Failed Requests     │ 555       │
 │ Success Rate        │ 99.0%     │
 └─────────────────────┴───────────┘
+```
+
+---
+
+## api:diff
+
+List the routes added, removed or deprecated between two API versions. Useful when migrating clients from one version to the next, and in CI to catch a route that was dropped by mistake.
+
+### Basic Usage
+
+```bash
+php artisan api:diff v1 v2
+```
+
+### How Routes Are Compared
+
+- Each version's routes are compared on their **HTTP method** and their **URI relative to the version** (`users/{id}`, not `api/v1/users/{id}`), so the result is the same whatever the detection strategy, URI prefix or domains.
+- Parameter names are ignored: `users/{id}` in v1 and `users/{user}` in v2 are the same endpoint.
+- A route matching several methods (`Route::match(['GET', 'POST'], ...)`) is compared once per method; `HEAD` is ignored.
+- **Added**: in the second version only. **Removed**: in the first version only.
+- **Deprecated**: present in both versions, and deprecated in the second one but not in the first one — through the `deprecated()` route macro or the `#[Deprecated]` attribute (see [Endpoint Deprecation](Endpoint-Deprecation)).
+
+The routes are read from the version definitions on a separate router: running the command does not change the application's routes.
+
+### Output
+
+```
+Comparing routes of v1 to v2
+
+Added routes
+┌────────┬───────┬─────────────┐
+│ Method │ URI   │ Name        │
+├────────┼───────┼─────────────┤
+│ POST   │ users │ users.store │
+└────────┴───────┴─────────────┘
+
+Removed routes
+┌────────┬────────┬──────┐
+│ Method │ URI    │ Name │
+├────────┼────────┼──────┤
+│ GET    │ legacy │ -    │
+└────────┴────────┴──────┘
+
+Deprecated routes
+┌────────┬──────────────┬────────────┬────────────┬───────────────┐
+│ Method │ URI          │ Since      │ Sunset     │ Successor     │
+├────────┼──────────────┼────────────┼────────────┼───────────────┤
+│ DELETE │ users/{user} │ 2026-01-01 │ 2027-01-01 │ /api/v3/users │
+└────────┴──────────────┴────────────┴────────────┴───────────────┘
+
+Summary: 1 added, 1 removed, 1 deprecated, 2 unchanged
+```
+
+When nothing differs, the command prints `No differences between v1 and v2.`
+
+`Successor` is shown as declared (route name, path or URL); it is not resolved to a URL.
+
+### Options
+
+| Option | Description |
+|--------|-------------|
+| `--json` | Output as JSON |
+| `--fail-on-removed` | Exit with code `1` when at least one route was removed |
+| `--fail-on-changes` | Exit with code `1` when any route was added, removed or deprecated |
+
+An unknown version also exits with code `1`.
+
+### JSON Shape
+
+```json
+{
+    "from": "v1",
+    "to": "v2",
+    "added": [
+        { "method": "POST", "uri": "users", "name": "users.store" }
+    ],
+    "removed": [
+        { "method": "GET", "uri": "legacy", "name": null }
+    ],
+    "deprecated": [
+        {
+            "method": "DELETE",
+            "uri": "users/{user}",
+            "name": null,
+            "since": "2026-01-01",
+            "sunset": "2027-01-01",
+            "successor": "/api/v3/users"
+        }
+    ],
+    "summary": { "added": 1, "removed": 1, "deprecated": 1, "unchanged": 2 }
+}
+```
+
+`uri` is relative to the version and `name` is the route name without the version's name prefix. Removed routes show the first version's URI; added and deprecated routes show the second version's URI.
+
+### Examples
+
+```bash
+# Human-readable report
+php artisan api:diff v1 v2
+
+# JSON report for scripts
+php artisan api:diff v1 v2 --json > api-diff.json
+
+# In CI: fail the build when v3 drops a route that v2 had
+php artisan api:diff v2 v3 --fail-on-removed
 ```
 
 ---

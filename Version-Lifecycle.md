@@ -332,6 +332,12 @@ Announce deprecation well in advance (3-6 months minimum).
 ->documentation('https://docs.example.com/migration/v1-to-v2')
 ```
 
+List the routes added, removed or deprecated between the two versions to make sure the guide misses none (see [api:diff](Artisan-Commands#apidiff)):
+
+```bash
+php artisan api:diff v1 v2
+```
+
 ### 3. Monitor Usage
 
 ```bash
