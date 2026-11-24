@@ -14,6 +14,7 @@ Complete reference for all Artisan commands provided by Laravel ApiRoute.
 | `api:sunset` | Mark a version as sunset |
 | `api:stats` | Display usage statistics |
 | `api:diff` | List the routes added, removed or deprecated between two versions |
+| `api:openapi` | Generate the OpenAPI specification of a version |
 
 ---
 
@@ -484,6 +485,129 @@ php artisan api:diff v2 v3 --fail-on-removed
 
 ---
 
+## api:openapi
+
+Generate the [OpenAPI](https://spec.openapis.org/oas/v3.0.3) 3.0.3 specification of one API version, as JSON, from its declared routes and its lifecycle. Each version gets its own document, without writing it by hand.
+
+### Basic Usage
+
+```bash
+# Print the specification
+php artisan api:openapi v1
+
+# Write it to a file (missing directories are created)
+php artisan api:openapi v1 --output=docs/openapi-v1.json
+```
+
+### Options
+
+| Option | Description |
+|--------|-------------|
+| `--output=path` | Write the specification to this file instead of printing it |
+| `--title="Public API"` | Title of the specification (default: `"<app.name> API"`) |
+| `--server=URL` | Server URL to use instead of the derived one (repeatable) |
+
+An unknown version exits with code `1`.
+
+### What Is Generated
+
+| Part | Content |
+|------|---------|
+| `info` | `title`, `version` (the version name), a `description` summarising the lifecycle, and the lifecycle extensions below |
+| `servers` | `app.url` followed by the URI prefix and, with the `uri` strategy, the version (`https://example.com/api/v1`). With `strategies.uri.domain`, one server per domain; a domain parameter such as `{tenant}.example.com` becomes a server variable |
+| `externalDocs` | The version's `documentation()` URL, when set |
+| `paths` | One entry per route, **relative to the version** (`/users/{id}`, not `/api/v1/users/{id}`), with one operation per HTTP method |
+
+Each operation has:
+
+- an `operationId`: the route name (without the version's name prefix), or a generated one such as `getUsersId`. A route matching several methods gets the method appended (`search.get`, `search.post`);
+- a `tags` entry: the first segment of the path (`users`);
+- its path `parameters`. Route constraints are translated: `whereNumber('id')` gives `type: integer`, any other `where()` gives `type: string` with a `pattern`;
+- with the `header` or `query` strategy, the header or query parameter that selects the version. With the `accept` strategy, the expected `Accept` header is given in `info.description`;
+- a `default` response without schema.
+
+A route ending with optional parameters (`posts/{post}/comments/{comment?}`) is exported as two paths, with and without the parameter, since OpenAPI has no optional path parameter. `HEAD` is omitted when the route also answers `GET`.
+
+The routes are read from the version definition on a separate router: running the command does not change the application's routes.
+
+### Lifecycle
+
+| Source | In the specification |
+|--------|----------------------|
+| Version status | `info.x-api-status`: `active`, `beta`, `deprecated` or `sunset` |
+| Version `deprecated()` date | `info.x-deprecated-at` |
+| Version `sunset()` date | `info.x-sunset` |
+| Version `setSuccessor()` | `info.x-successor` |
+| Deprecated or sunset version | `deprecated: true` on **every** operation |
+| Deprecated endpoint (`deprecated()` macro or `#[Deprecated]`, see [Endpoint Deprecation](Endpoint-Deprecation)) | `deprecated: true` on the operation |
+| Endpoint `since` / `sunset` | `x-deprecated-at` / `x-sunset` on the operation; they fall back to the version's dates when the endpoint has none |
+| Endpoint `successor` | `x-successor` on the operation, as declared (route name, path or URL); it is not resolved to a URL |
+| Endpoint `docs` | `externalDocs.url` on the operation |
+| Endpoint `reason` | `description` of the operation |
+
+Dates are written as `YYYY-MM-DD`, or as an ISO 8601 date-time when they carry a time.
+
+### Output
+
+```bash
+php artisan api:openapi v1
+```
+
+```json
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Acme API",
+        "version": "v1",
+        "description": "This version is deprecated since 2025-06-01. It will be sunset on 2025-12-01. Use version v2 instead.",
+        "x-api-status": "deprecated",
+        "x-deprecated-at": "2025-06-01",
+        "x-sunset": "2025-12-01",
+        "x-successor": "v2"
+    },
+    "servers": [
+        { "url": "https://example.com/api/v1" }
+    ],
+    "externalDocs": { "url": "https://docs.example.com/api/v1" },
+    "paths": {
+        "/users/{id}": {
+            "get": {
+                "tags": ["users"],
+                "operationId": "users.show",
+                "deprecated": true,
+                "x-deprecated-at": "2025-06-01",
+                "x-sunset": "2025-12-01",
+                "parameters": [
+                    { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+                ],
+                "responses": {
+                    "default": { "description": "Response." }
+                }
+            }
+        }
+    }
+}
+```
+
+### Limitations
+
+- Request bodies, response schemas and security schemes are **not** generated: the command covers paths and metadata. Merge the output with hand-written or generated schemas if you need them.
+- The output is JSON only.
+
+### Examples
+
+```bash
+# One file per version
+php artisan api:openapi v1 --output=docs/openapi-v1.json
+php artisan api:openapi v2 --output=docs/openapi-v2.json
+
+# Custom title and public server URLs
+php artisan api:openapi v2 --title="Acme Public API" \
+    --server=https://api.acme.com/v2 --server=https://sandbox.acme.com/v2
+```
+
+---
+
 ## Scheduling Commands
 
 Add commands to your scheduler for regular monitoring:
@@ -508,7 +632,7 @@ protected function schedule(Schedule $schedule): void
 
 ## Command Output Formats
 
-All commands support JSON output for scripting:
+The reporting commands support JSON output for scripting (`api:openapi` always outputs JSON):
 
 ```bash
 # Pipe to jq for processing

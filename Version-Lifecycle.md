@@ -338,6 +338,12 @@ List the routes added, removed or deprecated between the two versions to make su
 php artisan api:diff v1 v2
 ```
 
+Publish one OpenAPI specification per version: deprecated versions and endpoints are flagged with `deprecated: true` and an `x-sunset` date (see [api:openapi](Artisan-Commands#apiopenapi)):
+
+```bash
+php artisan api:openapi v1 --output=docs/openapi-v1.json
+```
+
 ### 3. Monitor Usage
 
 ```bash
